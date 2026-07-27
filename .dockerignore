@@ -1,0 +1,14 @@
+.venv/
+venv/
+data/
+exports/
+.pytest-tmp/
+.pytest_cache/
+__pycache__/
+*.pyc
+credentials/
+.git/
+tests/
+*.db
+*.db-wal
+*.db-shm

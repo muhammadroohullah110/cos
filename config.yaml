@@ -1,0 +1,39 @@
+pacing:
+  min_delay_s: 1.5
+  max_delay_s: 4.0
+  detail_min_delay_s: 0.8
+  detail_max_delay_s: 2.5
+  backoff_base_s: 30.0
+  backoff_max_s: 600.0
+  max_retries: 3
+fetcher:
+  implementation: playwright
+  headless: true
+  locale: en-US
+  timeout_s: 30.0
+  max_scroll_rounds: 60
+strategist:
+  max_tile_depth: 3
+  cap_threshold: 110
+  initial_grid: 1
+enricher:
+  enabled: true
+  per_site_timeout_s: 15.0
+  max_pages_per_site: 3
+  concurrency: 4
+ai:
+  provider: anthropic
+  api_key: null
+  model: null
+  base_url: null
+  enabled: false
+export:
+  csv_dir: exports
+  gsheets_credentials_file: null
+  gsheets_spreadsheet_url: null
+dashboard:
+  host: 127.0.0.1
+  port: 8321
+  auto_open_browser: true
+  allowed_origins:
+  - '*'

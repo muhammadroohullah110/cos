@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>COS — Custom Outreach Scraper</title>
+  <meta name="description" content="Find businesses on Google Maps and pull contact-ready leads.">
+  <meta name="theme-color" content="#0A1413">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/favicon-64.png" sizes="64x64">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="COS">
+  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem("cos_theme") ||
+        (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">C<b>O</b>S<small>OUTREACH SCRAPER</small></div>
+    <nav class="nav">
+      <button data-view="target" class="active">Target</button>
+      <button data-view="acquire">Acquire</button>
+      <button data-view="catalog">Catalog</button>
+      <button data-view="config">Config</button>
+    </nav>
+    <div class="status" id="status" data-state="idle">
+      <span class="dot"></span><span class="label">IDLE</span>
+    </div>
+    <button class="theme-btn" id="theme-toggle" title="Switch light / dark" aria-label="Switch theme">
+      <span class="theme-icon"></span>
+    </button>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ============ TARGET ============ -->
+    <section class="view active" id="view-target">
+      <p class="eyebrow">01 — Designate target</p>
+      <h1 class="title">Define the hunt.</h1>
+      <p class="lede">Name a business type and a place. COS maps the area, sweeps
+        Google Maps tile by tile to beat the 120-result ceiling, and pulls clean,
+        contact-ready records.</p>
+
+      <div class="panel">
+        <div class="grid2">
+          <div class="field">
+            <label>Business type</label>
+            <input type="text" id="in-keyword" placeholder="dentist" autocomplete="off">
+            <div class="hint">What you're prospecting — "dentist", "gym", "law firm".</div>
+          </div>
+          <div class="field">
+            <label>Location</label>
+            <input type="text" id="in-location" placeholder="Karachi, Pakistan" autocomplete="off">
+            <div class="hint">City and country. The country sharpens phone formatting.</div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Max results</label>
+            <input type="number" id="in-max" value="300" min="20" max="2000" step="20">
+            <div class="hint">A ceiling. Sparse areas may return fewer.</div>
+          </div>
+          <div class="field">
+            <label>Collect contact details</label>
+            <label class="toggle" style="margin-top:6px">
+              <input type="checkbox" id="in-enrich" checked>
+              <span class="track"></span>
+              <span id="enrich-label" style="font-family:var(--mono);font-size:13px">Visit each website for emails & socials</span>
+            </label>
+            <div class="hint">Google Maps never shows emails — this fills them in.</div>
+          </div>
+        </div>
+
+        <details class="advanced">
+          <summary>Advanced filters — target exactly the leads you want</summary>
+          <div class="advanced-body">
+            <div class="field">
+              <label>Website</label>
+              <div class="seg" id="seg-website">
+                <div class="opt on" data-website="any"><div class="k">Any</div></div>
+                <div class="opt" data-website="without"><div class="k">No website only</div>
+                  <div class="d">Prime web-design prospects.</div></div>
+                <div class="opt" data-website="with"><div class="k">Has website</div></div>
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="field">
+                <label>Min rating</label>
+                <input type="number" id="f-minrating" step="0.1" min="0" max="5" placeholder="any">
+              </div>
+              <div class="field">
+                <label>Max rating</label>
+                <input type="number" id="f-maxrating" step="0.1" min="0" max="5" placeholder="any">
+                <div class="hint">Low max = businesses that may need reputation help.</div>
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="field">
+                <label>Min reviews</label>
+                <input type="number" id="f-minreviews" min="0" placeholder="any">
+              </div>
+              <div class="field">
+                <label>Max reviews</label>
+                <input type="number" id="f-maxreviews" min="0" placeholder="any">
+                <div class="hint">Few reviews often = newer businesses.</div>
+              </div>
+            </div>
+            <div class="grid2">
+              <label class="toggle"><input type="checkbox" id="f-phone"><span class="track"></span>
+                <span style="font-family:var(--mono);font-size:13px">Must have a phone number</span></label>
+              <label class="toggle"><input type="checkbox" id="f-email"><span class="track"></span>
+                <span style="font-family:var(--mono);font-size:13px">Must have an email (after enrichment)</span></label>
+            </div>
+          </div>
+        </details>
+
+        <div class="field">
+          <label>Deliver to</label>
+          <div class="seg" id="seg-output">
+            <div class="opt on" data-target="csv">
+              <div class="k">↓ CSV file</div>
+              <div class="d">Saved locally. Opens in Excel. Always works.</div>
+            </div>
+            <div class="opt" data-target="gsheets">
+              <div class="k">⊞ Google Sheet</div>
+              <div class="d">Live sheet. Set up once in Config.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="btn-start">Begin acquisition ▸</button>
+          <span id="target-note" style="color:var(--muted);font-size:13px"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ACQUIRE ============ -->
+    <section class="view" id="view-acquire">
+      <p class="eyebrow">02 — Acquisition in progress</p>
+      <h1 class="title" id="acquire-title">Sweeping the grid.</h1>
+      <p class="lede" id="acquire-sub">Each cell is a search tile. Capped tiles split
+        into four so dense areas get finer coverage automatically.</p>
+
+      <div class="live-grid">
+        <div class="scanner">
+          <h3>Coverage grid</h3>
+          <div class="coverage" id="coverage"></div>
+        </div>
+
+        <div>
+          <div class="metrics">
+            <div class="metric amber"><div class="n" id="m-tiles">0/0</div><div class="l">Tiles swept</div></div>
+            <div class="metric"><div class="n" id="m-unique">0</div><div class="l">Unique leads</div></div>
+            <div class="metric"><div class="n" id="m-enriched">0</div><div class="l">Enriched</div></div>
+            <div class="metric amber"><div class="n" id="m-emails">0</div><div class="l">Emails found</div></div>
+          </div>
+          <div class="feed" id="feed"></div>
+          <div class="btn-row">
+            <button class="btn danger" id="btn-cancel">Abort</button>
+            <button class="btn" id="btn-view-results" style="display:none">View catalog ▸</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CATALOG ============ -->
+    <section class="view" id="view-catalog">
+      <p class="eyebrow">03 — Catalog</p>
+      <h1 class="title">The leads.</h1>
+      <p class="lede">Every business COS pulled, deduped and cleaned. Filter, then
+        push to CSV or your Google Sheet.</p>
+
+      <div class="toolbar">
+        <select id="sel-run" style="max-width:340px"></select>
+        <input type="text" id="filter" placeholder="filter by name, category, email…">
+        <span class="count-tag" id="catalog-count"></span>
+        <button class="btn" id="btn-export-csv">Export CSV</button>
+        <button class="btn" id="btn-export-sheets">Export to Sheet</button>
+      </div>
+      <div class="table-wrap">
+        <table id="leads-table">
+          <thead><tr>
+            <th>Score</th><th>Name</th><th>Category</th><th>Phone</th><th>Email</th>
+            <th>WhatsApp</th><th>Website</th><th>Rating</th><th>Socials</th>
+          </tr></thead>
+          <tbody id="leads-body"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="catalog-empty" style="display:none">No leads yet. Run a target first.</div>
+    </section>
+
+    <!-- ============ CONFIG ============ -->
+    <section class="view" id="view-config">
+      <p class="eyebrow">04 — Configuration</p>
+      <h1 class="title">Set up the instrument.</h1>
+      <p class="lede">Optional AI features, Google Sheets delivery, and how gently
+        COS paces its requests.</p>
+
+      <div class="panel">
+        <h3 class="panel-title">AI provider <span style="color:var(--muted);text-transform:none;letter-spacing:0">— optional</span></h3>
+        <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px">
+          Pick any provider below to unlock self-healing selectors, query
+          expansion, and smarter lead scoring. COS works fully without one.</p>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Provider</label>
+            <select id="cfg-provider"></select>
+            <div class="hint" id="provider-note"></div>
+          </div>
+          <div class="field">
+            <label>Model</label>
+            <input type="text" id="cfg-model" list="model-suggestions" placeholder="default" autocomplete="off">
+            <datalist id="model-suggestions"></datalist>
+            <div class="hint">Leave blank for the provider's default.</div>
+          </div>
+        </div>
+
+        <div class="field" id="field-baseurl" style="display:none">
+          <label>Endpoint URL</label>
+          <input type="text" id="cfg-baseurl" placeholder="https://your-endpoint/v1" autocomplete="off">
+          <div class="hint">Any server that speaks the OpenAI chat-completions API.</div>
+        </div>
+
+        <div class="field" id="field-aikey">
+          <label>API key</label>
+          <input type="password" id="cfg-aikey" placeholder="your key" autocomplete="off">
+          <div class="hint">Stored on this machine, only ever sent to the provider you chose.</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="btn-save-ai">Save</button>
+          <button class="btn" id="btn-test-ai">Test connection</button>
+          <button class="btn" id="btn-clear-ai">Remove key</button>
+          <span id="ai-state" style="color:var(--muted);font-size:13px"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Connection</h3>
+        <p style="color:var(--muted);font-size:13.5px;margin:0 0 14px">
+          Where the scraping engine runs. Leave as-is when the engine and this
+          dashboard are on the same machine or server. Set a URL to point this
+          installed app at an engine running elsewhere (e.g. your VPS).</p>
+        <div class="field">
+          <label>Engine URL</label>
+          <input type="text" id="cfg-engine" placeholder="same machine (default)" autocomplete="off">
+          <div class="hint">Example: <code>https://cos.yourdomain.com</code>. Blank = this server.</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-save-engine">Save connection</button>
+          <span id="engine-state" style="color:var(--muted);font-size:13px"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="font-family:var(--mono);font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:0 0 4px">Google Sheets delivery</h3>
+        <p style="color:var(--muted);font-size:13.5px;margin:0 0 14px">
+          A one-time setup so COS can write leads straight into a sheet you own.</p>
+
+        <div class="wizard-step"><div class="num">1</div><div class="body">
+          In <b>Google Cloud Console</b>, create a project and enable the <b>Google Sheets API</b>.</div></div>
+        <div class="wizard-step"><div class="num">2</div><div class="body">
+          Create a <b>Service Account</b>, add a <b>JSON key</b>, and download it.</div></div>
+        <div class="wizard-step"><div class="num">3</div><div class="body">
+          Put that JSON file inside the COS <b>credentials/</b> folder, then enter its
+          filename below.
+          <div class="field" style="margin-top:10px">
+            <input type="text" id="cfg-creds" placeholder="credentials/service-account.json">
+          </div>
+        </div></div>
+        <div class="wizard-step"><div class="num">4</div><div class="body">
+          Share your Google Sheet (Editor access) with this service-account address:
+          <div class="sa-email" id="sa-email">— save the JSON filename first —</div>
+        </div></div>
+        <div class="wizard-step"><div class="num">5</div><div class="body">
+          Paste the sheet's URL.
+          <div class="field" style="margin-top:10px">
+            <input type="text" id="cfg-sheeturl" placeholder="https://docs.google.com/spreadsheets/d/…">
+          </div>
+        </div></div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-save-sheets">Save Sheets setup</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="font-family:var(--mono);font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:0 0 14px">Request pacing</h3>
+        <div class="grid2">
+          <div class="field">
+            <label>Min delay (seconds)</label>
+            <input type="number" id="cfg-min" step="0.5" min="0.5">
+          </div>
+          <div class="field">
+            <label>Max delay (seconds)</label>
+            <input type="number" id="cfg-max" step="0.5" min="1">
+          </div>
+        </div>
+        <div class="hint" style="color:var(--muted);font-size:12px">Slower pacing looks
+          more human and lowers the chance Google throttles this computer.</div>
+        <div class="btn-row"><button class="btn" id="btn-save-pacing">Save pacing</button></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

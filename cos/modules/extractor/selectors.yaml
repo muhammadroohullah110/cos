@@ -1,0 +1,73 @@
+# Field extraction rules for Google Maps place pages.
+#
+# Each field is a LIST of candidate rules tried in order — the first rule
+# that yields a value wins. This file is DATA, not code: when Google
+# changes its DOM, this file is what gets updated (by hand, by a COS
+# update, or by the AI Selector Healer).
+#
+# Rule keys:
+#   selector : CSS selector
+#   attr     : "text" for inner text, otherwise an attribute name
+#   regex    : optional pattern; group 1 becomes the value
+
+version: 1
+
+fields:
+  name:
+    - selector: "h1.DUwDvf"
+      attr: text
+    - selector: "div[role='main'] h1"
+      attr: text
+
+  category:
+    - selector: "button[jsaction*='category']"
+      attr: text
+
+  address:
+    - selector: "button[data-item-id='address']"
+      attr: aria-label
+      regex: "^(?:Address|Adresse)?:?\\s*(.+)$"
+    - selector: "button[data-item-id='address']"
+      attr: text
+
+  phone:
+    - selector: "button[data-item-id^='phone:tel:']"
+      attr: data-item-id
+      regex: "phone:tel:(.+)"
+    - selector: "button[data-item-id^='phone']"
+      attr: aria-label
+      regex: "(?:Phone|Telefon):?\\s*(.+)$"
+
+  website:
+    - selector: "a[data-item-id='authority']"
+      attr: href
+
+  rating:
+    - selector: "div.F7nice span[aria-hidden='true']"
+      attr: text
+    - selector: "div[role='main'] span[role='img'][aria-label*='star']"
+      attr: aria-label
+      regex: "([\\d.]+)"
+
+  # NOTE: Google A/B-tests the place panel; some variants omit the review
+  # count entirely. When present it appears in one of these forms. A high
+  # miss rate here is expected drift, not a broken run — the Selector Healer
+  # targets exactly this. Core outreach fields do not depend on it.
+  review_count:
+    - selector: "div.F7nice span[aria-label*='review']"
+      attr: aria-label
+      regex: "([\\d,.]+)"
+    - selector: "div.F7nice span[aria-label*='review']"
+      attr: text
+      regex: "\\(?([\\d,.]+)\\)?"
+    - selector: "button[jsaction*='reviewChart'] span"
+      attr: text
+      regex: "([\\d,.]+)"
+    - selector: "button[aria-label*='review']"
+      attr: aria-label
+      regex: "([\\d,.]+)\\s+review"
+
+  plus_code:
+    - selector: "button[data-item-id='oloc']"
+      attr: aria-label
+      regex: "(?:Plus code):?\\s*(.+)$"

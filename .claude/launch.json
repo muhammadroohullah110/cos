@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cos-dashboard",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["run_cos.py"],
+      "port": 8321
+    }
+  ]
+}

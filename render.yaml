@@ -1,0 +1,22 @@
+# Render Blueprint for the COS engine.
+# In the Render dashboard: New > Blueprint, point it at this repo.
+services:
+  - type: web
+    name: cos
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # Chromium needs ~500MB RAM. Free tier (512MB) can work but is tight and
+    # sleeps after 15 min idle; "starter" is the reliable choice.
+    plan: starter
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: COS_DATA_DIR
+        value: /data
+    # A persistent disk keeps your leads database across deploys/restarts.
+    # (Disks require a paid plan; on free tier, remove this block — data then
+    #  resets on redeploy, so export to Google Sheets or download CSVs.)
+    disk:
+      name: cos-data
+      mountPath: /data
+      sizeGB: 1
